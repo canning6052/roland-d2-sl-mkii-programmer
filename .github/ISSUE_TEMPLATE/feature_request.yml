@@ -1,0 +1,22 @@
+name: Feature or mapping request
+description: Propose a verified parameter mapping or workstation feature.
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should the controller do on the D2?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Official implementation source
+      description: Include the exact address, range, encoding and manual page if known.
+  - type: textarea
+    id: test
+    attributes:
+      label: Proposed smallest hardware test

@@ -1,0 +1,38 @@
+name: Hardware test report
+description: Report a result from a physical Roland D2 and Novation SL MkII test.
+title: "[Hardware test] "
+labels:
+  - hardware-test
+body:
+  - type: input
+    id: template
+    attributes:
+      label: Template file or version
+      placeholder: D2seq_Continue_slot31_test.syx
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      placeholder: Roland D2 and Novation ReMOTE SL MkII 49
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: Test procedure
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observed result
+    validations:
+      required: true
+  - type: checkboxes
+    id: repeatable
+    attributes:
+      label: Repeatability
+      options:
+        - label: I repeated the test and obtained the same result.
