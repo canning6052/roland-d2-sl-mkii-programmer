@@ -20,9 +20,9 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def read_release_hashes() -> dict[str, str]:
+def read_release_hashes(production: Path = PRODUCTION) -> dict[str, str]:
     result: dict[str, str] = {}
-    for line in (PRODUCTION / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
+    for line in (production / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
         if not line.strip():
             continue
         digest, relative = line.split(maxsplit=1)
@@ -31,18 +31,20 @@ def read_release_hashes() -> dict[str, str]:
 
 
 def validate_repository(root: Path = ROOT) -> dict[str, int]:
-    del root  # Paths are intentionally anchored beside this checked-in script.
-    with MANIFEST.open(encoding="utf-8", newline="") as stream:
+    production = root / PRODUCTION.relative_to(ROOT)
+    manifest = root / MANIFEST.relative_to(ROOT)
+    with manifest.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
-    release_hashes = read_release_hashes()
+    release_hashes = read_release_hashes(production)
     individual_messages: list[bytes] = []
 
     if len(rows) != 23:
         raise AssertionError(f"manifest contains {len(rows)} rows, expected 23")
 
-    for row in rows:
-        slot = int(row["slot"])
-        path = PRODUCTION / "individual" / row["filename"]
+    for slot, row in enumerate(rows, start=8):
+        if int(row["slot"]) != slot:
+            raise AssertionError(f"expected slot {slot} in release order, found {row['slot']}")
+        path = production / "individual" / row["filename"]
         data = path.read_bytes()
         validate_template(data, expected_slot=slot, expected_name=row["name"])
         if len(data) != int(row["bytes"]):
@@ -54,7 +56,7 @@ def validate_repository(root: Path = ROOT) -> dict[str, int]:
             raise AssertionError(f"release hash mismatch: {release_key}")
         individual_messages.append(data)
 
-    bulk_path = PRODUCTION / "bulk/D2_Programmer_v1.1.0_08-30_bulk.syx"
+    bulk_path = production / "bulk/D2_Programmer_v1.1.0_08-30_bulk.syx"
     bulk = bulk_path.read_bytes()
     expected_bulk = b"".join(individual_messages)
     if bulk != expected_bulk:
@@ -62,7 +64,7 @@ def validate_repository(root: Path = ROOT) -> dict[str, int]:
     if release_hashes.get("bulk/D2_Programmer_v1.1.0_08-30_bulk.syx") != sha256(bulk):
         raise AssertionError("bulk installer hash mismatch")
 
-    experiment = EXPERIMENT.read_bytes()
+    experiment = (root / EXPERIMENT.relative_to(ROOT)).read_bytes()
     validate_template(experiment, expected_slot=31, expected_name="D2seq")
     if control_record(experiment, 73)[:8] != b"Continue":
         raise AssertionError("Template 31 FF label is not Continue")
