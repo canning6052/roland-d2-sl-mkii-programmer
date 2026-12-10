@@ -7,6 +7,7 @@ import csv
 import hashlib
 from pathlib import Path
 
+from build_continue_test import build_bytes
 from sl_template import control_record, validate_template
 
 
@@ -76,6 +77,8 @@ def validate_repository(root: Path = ROOT) -> dict[str, int]:
         raise AssertionError("Template 31 Stop differs from the proven seed")
     if control_record(experiment, 75) != control_record(individual_messages[0], 75):
         raise AssertionError("Template 31 Play differs from the proven seed")
+    if experiment != build_bytes(individual_messages[0]):
+        raise AssertionError("Template 31 differs from the experiment rebuilt from slot 08")
 
     return {
         "production_templates": len(individual_messages),
